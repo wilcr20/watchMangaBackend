@@ -1,50 +1,42 @@
 const cheerio = require("cheerio");
 const constants = require("./selectors")
-const request = require('request');
 const axios = require('axios');
+const gotScraping = require('got-scraping');
 
 exports.home = async (_, res) => {
-
     try {
-        const response = await axios.get(constants.WEBSITE_URL, {
-            headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
-                'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8',
-                'Accept-Encoding': 'gzip, deflate, br',
-                'Connection': 'keep-alive',
-                'Sec-Ch-Ua': '"Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120"',
-                'Sec-Ch-Ua-Mobile': '?0',
-                'Sec-Ch-Ua-Platform': '"Windows"',
-                'Sec-Fetch-Dest': 'document',
-                'Sec-Fetch-Mode': 'navigate',
-                'Sec-Fetch-Site': 'none',
-                'Sec-Fetch-User': '?1',
-                'Upgrade-Insecure-Requests': '1'
-            },
-            timeout: 10000
+        const response = await gotScraping({
+            url: constants.WEBSITE_URL,
+            method: 'GET',
+            timeout: { request: 10000 }
         });
 
-        const body = response.data;
-        var $ = cheerio.load(body);
+        const body = response.body;
+        const $ = cheerio.load(body);
+
         let listItems = $(constants.DIV_LIST_HOME);
         var animeList = [];
+
         listItems.each((_idx, el) => {
             var anime = { title: "", imageUrl: "", url: "", chapterNumber: null, website: constants.WEBSITE_NAME };
             anime.url = $(el).find("a").eq(0).attr("href")?.trim();
-
             anime.title = $(el).find("h3").text()?.trim();
             anime.chapterNumber = $(el).find("span.aniyt-card-code").text()?.trim().replace('EP ', '');
             anime.imageUrl = $(el).find("img").attr("data-srcset")?.split(",")[0] || null;
             animeList.push(anime);
-
         });
-        if (animeList) {
+
+        if (animeList.length > 0) {
             res.send({ data: animeList, count: animeList.length });
+        } else {
+            res.status(404).send({ message: "No se encontraron animes." });
         }
     }
     catch (error) {
-        res.send(error);
+        res.status(error.response?.statusCode || 500).send({
+            message: error.message,
+            status: error.response?.statusCode
+        });
     }
 }
 
