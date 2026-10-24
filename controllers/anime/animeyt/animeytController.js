@@ -1,10 +1,11 @@
 const cheerio = require("cheerio");
 const constants = require("./selectors")
 const axios = require('axios');
-const gotScraping = require('got-scraping');
 
 exports.home = async (_, res) => {
     try {
+        const { gotScraping } = await import('got-scraping');
+
         const response = await gotScraping({
             url: constants.WEBSITE_URL,
             method: 'GET',
