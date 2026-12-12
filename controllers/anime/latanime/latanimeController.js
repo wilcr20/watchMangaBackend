@@ -9,7 +9,7 @@ exports.home = (_, res) => {
 
         let listItems = $(constants.DIV_LIST_HOME);
         var animeList = [];
-
+        
         listItems.each((_idx, el) => {
             let type = $(el).find(constants.DIV_TYPE).text();
             if (type != "Próximamente") {
@@ -23,7 +23,7 @@ exports.home = (_, res) => {
                 animeList.push(anime);
             }
         });
-        res.send({ data: animeList });
+        res.send({ data: animeList, test: true });
     }, (err) => {
         res.send(err)
     })
