@@ -15,11 +15,11 @@ exports.home = (_, res) => {
             if (type != "Próximamente") {
                 var anime = { title: "", imageUrl: "", url: "", chapterNumber: null, website: constants.WEBSITE_NAME };
                 anime.url = $(el).find("a").attr("href")?.trim();
-                let chapterTitle = $(el).find("h2").text()?.trim().replace(/\n/g, '');
+                let chapterTitle = $(el).find("h3").text()?.trim().replace(/\n/g, '');
 
                 anime.chapterNumber = chapterTitle.split(" - ")[0].replace("Episodio ", "")
                 anime.title = chapterTitle.split(" - ")[1]
-                anime.imageUrl = $(el).find("img").attr("data-src");
+                anime.imageUrl = $(el).find("img").attr("data-src") || $(el).find("img").attr("src") ;
                 animeList.push(anime);
             }
         });
@@ -32,16 +32,15 @@ exports.home = (_, res) => {
 exports.getAnimeInfo = (req, res) => {
     cloudscraper.get(req.body.animeUrl).then((body) => {
         var $ = cheerio.load(body);
-        const animeInfo = { title: "", description: "", imageUrl: "", genreList: [], chapterList: [], state: "", website: constants.WEBSITE_NAME }
-        animeInfo.title = $("div.row h2").eq(0).text();
-        animeInfo.description = $("div.row p.my-2").eq(0).text().trim();
+        const animeInfo = { title: "", description: "", imageUrl: "", genreList: [], related: [], chapterList: [], state: "", website: constants.WEBSITE_NAME }
+        animeInfo.title = $("article.row h1").eq(0).text();
+        animeInfo.description = $("p.my-2").eq(0).text().trim();
         animeInfo.imageUrl = $("div.serieimgficha img").attr("src");
 
-        var linksListHtml = $("div.row a");
-
-
+        
+        var chapterListHtml = $("div.row div a");
         let chapterNumber = 1;
-        linksListHtml.each((_idx, el) => {
+        chapterListHtml.each((_idx, el) => {
             var url = $(el).attr("href");
             if (url.includes("episodio")) {
                 let name = $(el).find("img").attr("alt");
@@ -59,12 +58,25 @@ exports.getAnimeInfo = (req, res) => {
 
         });
 
-        linksListHtml.each((_idx, el) => {
+        var genreListHtml = $("div.my-2 a");
+        genreListHtml.each((_idx, el) => {
             var url = $(el).attr("href");
             if (url.includes("genero")) {
-                animeInfo.genreList.push({ genre: $(el).find("div.btn").text().trim() });
+                animeInfo.genreList.push({ genre: $(el).find("span.btn").text().trim() });
             }
         });
+
+        var relatedAnimeList = $("div.d-flex.flex-wrap a");
+        if (relatedAnimeList && relatedAnimeList.length > 0) {
+            relatedAnimeList.each((idx, el) => {
+                let title = $(el).text().trim();
+                animeInfo.related.push(
+                    {
+                        url:  $(el).attr("href"),
+                        name: title
+                    });
+            });
+        }
 
         animeInfo.chapterList = animeInfo.chapterList.reverse()
 
@@ -89,7 +101,7 @@ exports.SeeChapter = (req, res) => {
                 animeInfo.animeUrl = url;
             }
         });
-        animeInfo.title = $(animeInfoData).find("div.row h2.mojon4").text();
+        animeInfo.title = $("h1.mojon4").text();
 
         serversData.each((idx, el) => {
             if (idx > 0) {
@@ -142,7 +154,7 @@ exports.search = (req, res) => {
         listItems.each((_idx, el) => {
             var anime = { title: "", imageUrl: "", url: "", website: constants.WEBSITE_NAME };
             anime.url = $(el).find("a").attr("href")?.trim();
-            anime.title = $(el).find("div.seriedetails h3")?.text().trim().replace(/\n/g, '');
+            anime.title = $(el).find("div.seriedetails h2")?.text().trim().replace(/\n/g, '');
             anime.imageUrl = $(el).find("div.serieimg img.shadow-sm").attr("src");
             if (anime.imageUrl == "https://latanime.org/img/anime.png") {
                 anime.imageUrl = $(el).find("img").attr("data-src");
@@ -185,8 +197,8 @@ exports.filterSearch = (req, res) => {
         listItems.each((_idx, el) => {
             var anime = { title: "", imageUrl: "", url: "", website: constants.WEBSITE_NAME };
             anime.url = $(el).find("a").attr("href")?.trim();
-            anime.title = $(el).find("div.seriedetails h3")?.text().trim().replace(/\n/g, '');
-            anime.imageUrl = $(el).find("img").attr("data-src");
+            anime.title = $(el).find("div.seriedetails h2")?.text().trim().replace(/\n/g, '');
+            anime.imageUrl = $(el).find("div.serieimg img.shadow-sm").attr("src");
             if (anime.title != "") {
                 animeList.push(anime);
             }
