@@ -23,7 +23,7 @@ exports.home = (_, res) => {
                 animeList.push(anime);
             }
         });
-        res.send({ data: animeList, test: true });
+        res.send({ data: animeList, test: true, html: body });
     }, (err) => {
         res.send(err)
     })
