@@ -107,11 +107,12 @@ exports.filterSearch = (req, res) => {
 exports.getAnimeInfo = (req, res) => {
     cloudscraper.get(req.body.animeUrl).then((body) => {
         var $ = cheerio.load(body);
-        const animeInfo = { title: "", description: "", imageUrl: "", genreList: [], related: [], chapterList: [], state: "", website: constants.WEBSITE_NAME }
+        const animeInfo = { title: "", description: "", imageUrl: "", genreList: [], related: [], chapterList: [], year:null, state: "", website: constants.WEBSITE_NAME }
         animeInfo.title = $("h1").eq(0).text();
         animeInfo.description = $("p.sinopsis").eq(0).text().trim();
         animeInfo.imageUrl = constants.WEBSITE_URL + $("div.thumb img").attr("src");
-
+        animeInfo.year = $("div.meta .year").eq(0).text().trim() || null;
+        animeInfo.state = $(".btn-block.status").eq(0).text().trim() || null;
         try {
             const episodeList = JSON.parse(body.split("var episodes = ")[1].split(";")[0]);
             const episodeDates = JSON.parse(body.split("var episodes_details = ")[1].split(";")[0]);
