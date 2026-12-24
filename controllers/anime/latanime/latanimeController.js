@@ -36,7 +36,7 @@ exports.getAnimeInfo = (req, res) => {
         animeInfo.title = $("article.row h1").eq(0).text();
         animeInfo.description = $("p.my-2").eq(0).text().trim();
         animeInfo.imageUrl = $("div.serieimgficha img").attr("src");
-
+        animeInfo.state = $(".btn-estado").eq(0).text().trim() || null;
         
         var chapterListHtml = $("div.row div a");
         let chapterNumber = 1;

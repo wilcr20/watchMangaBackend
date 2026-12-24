@@ -56,11 +56,12 @@ exports.getAnimeInfo = async (req, res) => {
 
         const body = response.data;
         var $ = cheerio.load(body);
-        const animeInfo = { title: "", description: "", imageUrl: "", genreList: [], chapterList: [], state: "", website: constants.WEBSITE_NAME }
+        const animeInfo = { title: "", description: "", imageUrl: "", genreList: [], chapterList: [], year: null, state: "", website: constants.WEBSITE_NAME }
         animeInfo.title = $("h1.aniyt-series-title-line").eq(0).text();
         animeInfo.description = $(".aniyt-detail-synopsis").eq(0).text().trim();
         animeInfo.imageUrl = $(".aniyt-detail-poster img").attr("data-src");
-
+        animeInfo.state = $(".is-status").eq(0).text().trim() || null;
+        animeInfo.year = $(".is-cycle").eq(0).text().trim() || null;
         var chapterListHtml = $(".aniyt-episode-grid article");
         chapterListHtml.each((_idx, el) => {
             animeInfo.chapterList.push({
