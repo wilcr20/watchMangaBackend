@@ -61,7 +61,7 @@ exports.getAnimeInfo = (req, res) => {
         var genreListHtml = $("div.my-2 a");
         genreListHtml.each((_idx, el) => {
             var url = $(el).attr("href");
-            if (url.includes("genero")) {
+            if (url && url.includes("genero")) {
                 animeInfo.genreList.push({ genre: $(el).find("span.chip-genero").text().trim() });
             }
         });

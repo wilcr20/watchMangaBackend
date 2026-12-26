@@ -21,7 +21,7 @@ exports.home = (_, res) => {
             animeList.push(anime);
 
         });
-        res.send({ data: animeList});
+        res.send({ data: animeList });
     }, (err) => {
         res.send(err)
     })
@@ -127,21 +127,25 @@ exports.getAnimeInfo = (req, res) => {
             });
         }
 
+        try {
+            let listChapters = JSON.parse(body.split("var episodes =")[1]?.split("var in_library")[0]?.trim()?.replace(",];", "]"))
 
-        let listChapters = JSON.parse(body.split("var episodes =")[1]?.split("var in_library")[0]?.trim()?.replace(",];", "]"))
+            for (let index = 0; index < listChapters.length; index++) {
+                const chapter = listChapters[index];
 
-        for (let index = 0; index < listChapters.length; index++) {
-            const chapter = listChapters[index];
+                let chapterNumber = chapter[0];
+                animeInfo.chapterList.push({
+                    chapter: "Capítulo " + chapterNumber,
+                    date: null,
+                    chapterNumber: chapter[0],
+                    chapterUrl: req.body.animeUrl + "/" + chapter[1]
+                });
 
-            let chapterNumber = chapter[0];
-            animeInfo.chapterList.push({
-                chapter: "Capítulo " + chapterNumber,
-                date: null,
-                chapterNumber: chapter[0],
-                chapterUrl: req.body.animeUrl + "/" + chapter[1]
-            });
+            }
+        } catch (error) {
 
         }
+
 
 
         var genreListHtml = $("nav.Nvgnrs a");
