@@ -33,9 +33,9 @@ exports.getAnimeInfo = (req, res) => {
     cloudscraper.get(req.body.animeUrl).then((body) => {
         var $ = cheerio.load(body);
         const animeInfo = { title: "", description: "", imageUrl: "", genreList: [], related: [], chapterList: [], state: "", website: constants.WEBSITE_NAME }
-        animeInfo.title = $("article.row h1").eq(0).text();
+        animeInfo.title = $("h1.h2").eq(0).text();
         animeInfo.description = $("p.my-2").eq(0).text().trim();
-        animeInfo.imageUrl = $("div.serieimgficha img").attr("src");
+        animeInfo.imageUrl = $("div.ficha-cartel img").attr("src");
         animeInfo.state = $(".btn-estado").eq(0).text().trim() || null;
         
         var chapterListHtml = $("div.row div a");
@@ -62,11 +62,11 @@ exports.getAnimeInfo = (req, res) => {
         genreListHtml.each((_idx, el) => {
             var url = $(el).attr("href");
             if (url.includes("genero")) {
-                animeInfo.genreList.push({ genre: $(el).find("span.btn").text().trim() });
+                animeInfo.genreList.push({ genre: $(el).find("span.chip-genero").text().trim() });
             }
         });
 
-        var relatedAnimeList = $("div.d-flex.flex-wrap a");
+        var relatedAnimeList = $("div.ficha-versiones-lista a");
         if (relatedAnimeList && relatedAnimeList.length > 0) {
             relatedAnimeList.each((idx, el) => {
                 let title = $(el).text().trim();
