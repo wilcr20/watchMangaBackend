@@ -75,7 +75,7 @@ exports.getAnimeInfo = async (req, res) => {
             .next('dd')
             .find('a')
             .each((_i, element) => {
-                animeInfo.genreList.push($(element).text().trim());
+                animeInfo.genreList.push( { genre: $(element).text().trim()});
             });
 
         if (animeInfo) { 
