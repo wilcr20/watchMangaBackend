@@ -107,7 +107,7 @@ exports.SeeChapter = async (req, res) => {
         animeInfo.description = $(".aniyt-watch-synopsis-scroll").find('p').eq(0).text().trim();
         animeInfo.date = null;
         animeInfo.title = $('h1.aniyt-watch-post-title').text().trim();
-        animeInfo.animeUrl = $('.aniyt-watch-series-poster').attr('href');
+        animeInfo.animeUrl = $('.aniyt-watch-series-poster').attr('href')?.replace("#episodios", "") || "";
 
         var iframeUrl = $(".aniyt-player-stage").find('iframe').eq(0).attr('data-src') || null;
         animeInfo.servers.push(
