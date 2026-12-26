@@ -79,7 +79,7 @@ exports.getAnimeInfo = async (req, res) => {
             });
 
         if (animeInfo) { 
-            res.send({ animeInfo });
+            res.send( animeInfo );
         }
     }
     catch (error) {
