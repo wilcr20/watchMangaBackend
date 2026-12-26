@@ -92,17 +92,16 @@ exports.getAnimeInfo = async (req, res) => {
 exports.SeeChapter = async (req, res) => {
 
     try {
-        const response = await axios.get(req.body.animeUrl, {
-            headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
-                'Accept-Language': 'es-ES,es;q=0.8,en-US;q=0.5,en;q=0.3'
-            },
-            timeout: 10000
-        });
+        const { gotScraping } = await import('got-scraping');
 
-        const body = response.data;
-        var $ = cheerio.load(body);
+        const response = await gotScraping({
+            url: req.body.animeUrl,
+            method: 'GET',
+            timeout: { request: 10000 }
+        });
+        const body = response.body;
+        const $ = cheerio.load(body);
+
         const animeInfo = { title: "", date: "", description: "", defaultPlayer: "", animeUrl: "", servers: [], website: constants.WEBSITE_NAME }
 
         animeInfo.description = $(".aniyt-watch-synopsis-scroll").find('p').eq(0).text().trim();
@@ -123,7 +122,7 @@ exports.SeeChapter = async (req, res) => {
         }
 
         if (animeInfo) {
-            res.send({ data: animeInfo });
+            res.send(animeInfo );
         }
     }
     catch (error) {
