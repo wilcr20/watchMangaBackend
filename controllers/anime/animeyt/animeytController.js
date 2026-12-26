@@ -78,8 +78,8 @@ exports.getAnimeInfo = async (req, res) => {
                 animeInfo.genreList.push($(element).text().trim());
             });
 
-        if (animeInfo) {
-            res.send({ data: animeInfo });
+        if (animeInfo) { 
+            res.send({ animeInfo });
         }
     }
     catch (error) {
