@@ -115,41 +115,49 @@ exports.getAnimeInfo = (req, res) => {
         animeInfo.imageUrl = $("div.AnimeCover").find("img").attr("src");
         animeInfo.state = $('p.AnmStts').text().trim();
 
-        // Extraer la sinopsis real (evitando la ficha SEO de "📘 Título del Anime...")
-        let synopsisText = "";
-        const sinopsisHeading = $("h2, h3, h4, strong, p")
+        // Regex para detectar encabezados/líneas de ficha técnica o secciones que NO son sinopsis
+        const metaSectionRegex = /^(?:📘|✍️|🎨|🏷️|🏢|🎥|🎼|🎧|🎙️|🎭|📺|🔖|📝|➤|Descargar\s+|Tags:|Sinopsis de\s+)/i;
+
+        let synopsisParagraphs = [];
+
+        const sinopsisHeading = $("div.Description")
+            .find("h2, h3, h4, strong, p")
             .filter((_, el) => /Sinopsis de\s+/i.test($(el).text()))
             .first();
 
         if (sinopsisHeading.length > 0) {
-            const container = sinopsisHeading.closest("div, section");
-            const paragraphs = container.find("p").toArray()
-                .map((p) => $(p).text().trim())
-                .filter((txt) =>
-                    txt.length > 40 &&
-                    !/Sinopsis de\s+/i.test(txt) &&
-                    !txt.startsWith("➤") &&
-                    !txt.includes("📘 Título del Anime:")
-                );
+            // Si "Sinopsis de..." está dentro de un <strong> o <span> dentro de un <p>, partimos desde ese bloque
+            const startNode = sinopsisHeading.is("p, h2, h3, h4")
+                ? sinopsisHeading
+                : sinopsisHeading.closest("p, h2, h3, h4");
 
-            if (paragraphs.length > 0) {
-                synopsisText = paragraphs.join("\n\n");
-            }
+            startNode.nextAll().each((_, el) => {
+                const tag = el.tagName?.toLowerCase();
+                const txt = $(el).text().replace(/\u00a0/g, " ").trim();
+
+                // Si llegamos a otro título de sección (h2/h3/h4) o a un bloque con emoji de metadatos (🎭, 🔖, etc.), cortamos
+                if (["h2", "h3", "h4"].includes(tag) || metaSectionRegex.test(txt)) {
+                    return false; // break en cheerio .each()
+                }
+
+                if (tag === "p" && txt.length > 40) {
+                    synopsisParagraphs.push(txt);
+                }
+            });
         }
 
-        // Fallback para fichas antiguas de Anime-JL sin el bloque "Sinopsis de..."
-        if (!synopsisText) {
-            const descParagraphs = $("div.Description p").toArray()
-                .map((p) => $(p).text().trim())
-                .filter((txt) =>
-                    txt.length > 30 &&
-                    !txt.startsWith("Descargar ") &&
-                    !txt.includes("📘 Título del Anime:")
-                );
-            synopsisText = descParagraphs[0] || $("div.Description p").eq(1).text().trim();
+        // Fallback para fichas antiguas o sin encabezado "Sinopsis de..."
+        if (synopsisParagraphs.length === 0) {
+            $("div.Description p").each((_, el) => {
+                const txt = $(el).text().replace(/\u00a0/g, " ").trim();
+                if (txt.length > 40 && !metaSectionRegex.test(txt)) {
+                    synopsisParagraphs.push(txt);
+                }
+            });
         }
 
-        animeInfo.description = synopsisText;
+        animeInfo.description = synopsisParagraphs.join("\n\n");
+
 
 
 
