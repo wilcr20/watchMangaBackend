@@ -111,8 +111,45 @@ exports.getAnimeInfo = (req, res) => {
         var $ = cheerio.load(body);
         const animeInfo = { title: "", description: "", imageUrl: "", genreList: [], related: [], chapterList: [], state: "", website: constants.WEBSITE_NAME }
         animeInfo.title = $("h1.Title").text();
-        animeInfo.description = $("div.Description p").eq(1).text().trim();
+        // animeInfo.description = $("div.Description p").eq(1).text().trim();
         animeInfo.imageUrl = $("div.AnimeCover").find("img").attr("src");
+
+        // Extraer la sinopsis real (evitando la ficha SEO de "📘 Título del Anime...")
+        let synopsisText = "";
+        const sinopsisHeading = $("h2, h3, h4, strong, p")
+            .filter((_, el) => /Sinopsis de\s+/i.test($(el).text()))
+            .first();
+
+        if (sinopsisHeading.length > 0) {
+            const container = sinopsisHeading.closest("div, section");
+            const paragraphs = container.find("p").toArray()
+                .map((p) => $(p).text().trim())
+                .filter((txt) =>
+                    txt.length > 40 &&
+                    !/Sinopsis de\s+/i.test(txt) &&
+                    !txt.startsWith("➤") &&
+                    !txt.includes("📘 Título del Anime:")
+                );
+
+            if (paragraphs.length > 0) {
+                synopsisText = paragraphs.join("\n\n");
+            }
+        }
+
+        // Fallback para fichas antiguas de Anime-JL sin el bloque "Sinopsis de..."
+        if (!synopsisText) {
+            const descParagraphs = $("div.Description p").toArray()
+                .map((p) => $(p).text().trim())
+                .filter((txt) =>
+                    txt.length > 30 &&
+                    !txt.startsWith("Descargar ") &&
+                    !txt.includes("📘 Título del Anime:")
+                );
+            synopsisText = descParagraphs[0] || $("div.Description p").eq(1).text().trim();
+        }
+
+        animeInfo.description = synopsisText;
+
 
 
         var relatedAnimeList = $("ul.ListAnmRel li");
