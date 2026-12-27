@@ -108,57 +108,91 @@ exports.getAnimeInfo = (req, res) => {
 exports.SeeChapter = (req, res) => {
     cloudscraper.get(req.body.animeUrl).then((body) => {
         var $ = cheerio.load(body);
-        const animeInfo = { title: "", date: "", description: "", defaultPlayer: "", servers: [], website: constants.WEBSITE_NAME }
+        const animeInfo = {
+            title: "",
+            date: "",
+            description: "",
+            defaultPlayer: "",
+            servers: [],
+            animeUrl: "",
+            website: constants.WEBSITE_NAME
+        };
 
-        var serversData = $("div.bg-servers a");
         var animeInfoData = $("section.contenido");
+        animeInfo.title = $(animeInfoData).find("div.breadcrumb__links h1").text().trim()
+            || $("h1").first().text().trim();
 
-        // let controlsHtml = $(animeInfoData).find("div.controles a");
-        // controlsHtml.each((_idx, el) => {
-        //     var url = $(el).attr("href");
-        //     if (url.includes("/anime/")) {
-        //         animeInfo.animeUrl = url;
-        //     }
-        // });
+        // Extraer animeUrl para el botón "Info anime" y capítulos anterior/siguiente
+        animeInfo.animeUrl = $(".anime_slug a").first().attr("href")
+            || $(".video_i a").first().attr("href")
+            || "";
 
-        animeInfo.title = $(animeInfoData).find("div.breadcrumb__links h1").text();
+        // 1. Extraer servidores nativos del array video[i] (Desu, Magi, Okru, etc.)
+        $("div.bg-servers a.servers").each((idx, el) => {
+            const id = $(el).attr("data-id");
+            const serverName = $(el).text().trim().replace(/\n/g, "");
+            if (!id || !serverName) return;
 
-        serversData.each((idx, el) => {
-            let url = atob($(el).find("a").attr("data-player"));
-            let serverName = $(el).find("a").text().trim().replace(/\n/g, '');
+            const regex = new RegExp(`video\\[${id}\\]\\s*=\\s*'<iframe[^>]+src="([^"]+)"`, "i");
+            const match = body.match(regex);
 
-            let urlFixed = "";
-            if (url) {
-                if ((serverName == "Omega" || serverName == "Lions" || serverName == "Moon")
-                    && !url.includes("http") && !url.includes("ok.ru")) {
-                    urlFixed = constants.WEBSITE_URL + url;
-                } else if (url.includes("ok.ru") || url.includes("sendvid")) {
-                    urlFixed = "https:" + url;
+            if (match && match[1]) {
+                let urlFixed = match[1].trim();
+                if (urlFixed.startsWith("/")) {
+                    urlFixed = constants.WEBSITE_URL.replace(/\/$/, "") + urlFixed;
+                } else if (urlFixed.startsWith("//")) {
+                    urlFixed = "https:" + urlFixed;
                 }
-                else {
-                    urlFixed = url;
-                }
-                urlFixed = urlFixed.replace("http:", "https:");
-                urlFixed = urlFixed.replace("https:https:", "https:");
 
-                if (true) {
-                    animeInfo.servers.push(
-                        {
-                            "server": serverName,
-                            "url": urlFixed
-                        }
-                    )
+                urlFixed = urlFixed.replace("http:", "https:").replace("https:https:", "https:");
+
+                if (!urlFixed.includes("{id}")) {
+                    animeInfo.servers.push({
+                        server: serverName,
+                        url: urlFixed
+                    });
                 }
             }
-        })
+        });
+
+        // 2. Extraer servidores externos desde "var servers = [...]" (Base64 decodificado)
+        try {
+            const serversMatch = body.match(/var\s+servers\s*=\s*(\[[\s\S]*?\]);/);
+            if (serversMatch && serversMatch[1]) {
+                const parsedServers = JSON.parse(serversMatch[1]);
+
+                for (const item of parsedServers) {
+                    if (!item.remote || !item.server) continue;
+                    if (["Mediafire", "1Fichier"].includes(item.server)) continue;
+
+                    let decodedUrl = Buffer.from(item.remote, "base64").toString("utf-8").trim();
+                    if (decodedUrl.startsWith("//")) {
+                        decodedUrl = "https:" + decodedUrl;
+                    }
+                    decodedUrl = decodedUrl.replace("http:", "https:").replace("https:https:", "https:");
+
+                    if (decodedUrl.startsWith("https://")) {
+                        animeInfo.servers.push({
+                            server: item.server,
+                            url: decodedUrl
+                        });
+                    }
+                }
+            }
+        } catch (error) {
+            console.error("Error parseando var servers en JKAnime:", error);
+        }
+
         if (animeInfo.servers && animeInfo.servers.length > 0) {
             animeInfo.defaultPlayer = animeInfo.servers[0].url;
         }
-        res.send(animeInfo)
+
+        res.send(animeInfo);
     }, (err) => {
-        res.send(err)
-    })
-}
+        res.send(err);
+    });
+};
+
 
 exports.search = (req, res) => {
     cloudscraper.get(req.body.term).then((body) => {
