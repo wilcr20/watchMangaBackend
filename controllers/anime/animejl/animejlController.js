@@ -113,6 +113,7 @@ exports.getAnimeInfo = (req, res) => {
         animeInfo.title = $("h1.Title").text();
         // animeInfo.description = $("div.Description p").eq(1).text().trim();
         animeInfo.imageUrl = $("div.AnimeCover").find("img").attr("src");
+        animeInfo.state = $('p.AnmStts').text().trim();
 
         // Extraer la sinopsis real (evitando la ficha SEO de "📘 Título del Anime...")
         let synopsisText = "";
