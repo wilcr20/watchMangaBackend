@@ -3,13 +3,20 @@ const cloudscraper = require('cloudscraper');
 const constants = require("./selectors")
 
 
-exports.home = (_, res) => {
-    cloudscraper.get(constants.WEBSITE_URL).then((body) => {
-        var $ = cheerio.load(body);
+exports.home = async (_, res) => {
 
+    try {
+        const { gotScraping } = await import('got-scraping');
+
+        const response = await gotScraping({
+            url: constants.WEBSITE_URL,
+            method: 'GET',
+            timeout: { request: 10000 }
+        });
+        const body = response.body;
+        const $ = cheerio.load(body);
         let listItems = $(constants.DIV_LIST_HOME);
         var animeList = [];
-        console.log(listItems.length)
 
         listItems.each((_idx, el) => {
             var anime = { title: "", imageUrl: "", url: "", chapterNumber: null, website: constants.WEBSITE_NAME };
@@ -25,9 +32,13 @@ exports.home = (_, res) => {
             }
         });
         res.send({ data: animeList });
-    }, (err) => {
-        res.send(err)
-    })
+
+
+    }
+    catch (error) {
+        res.send(error);
+    }
+
 }
 
 
