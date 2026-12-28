@@ -9,7 +9,7 @@ exports.home = (_, res) => {
 
         let listItems = $(constants.DIV_LIST_HOME);
         var animeList = [];
-        
+
         listItems.each((_idx, el) => {
             let type = $(el).find(constants.DIV_TYPE).text();
             if (type != "Próximamente") {
@@ -19,7 +19,7 @@ exports.home = (_, res) => {
 
                 anime.chapterNumber = chapterTitle.split(" - ")[0].replace("Episodio ", "")
                 anime.title = chapterTitle.split(" - ")[1]
-                anime.imageUrl = $(el).find("img").attr("data-src") || $(el).find("img").attr("src") ;
+                anime.imageUrl = $(el).find("img").attr("data-src") || $(el).find("img").attr("src");
                 animeList.push(anime);
             }
         });
@@ -37,7 +37,7 @@ exports.getAnimeInfo = (req, res) => {
         animeInfo.description = $("p.my-2").eq(0).text().trim();
         animeInfo.imageUrl = $("div.ficha-cartel img").attr("src");
         animeInfo.state = $(".btn-estado").eq(0).text().trim() || null;
-        
+
         var chapterListHtml = $("div.row div a");
         let chapterNumber = 1;
         chapterListHtml.each((_idx, el) => {
@@ -72,7 +72,7 @@ exports.getAnimeInfo = (req, res) => {
                 let title = $(el).text().trim();
                 animeInfo.related.push(
                     {
-                        url:  $(el).attr("href"),
+                        url: $(el).attr("href"),
                         name: title
                     });
             });
@@ -145,16 +145,22 @@ exports.SeeChapter = (req, res) => {
 }
 
 exports.search = (req, res) => {
-    cloudscraper.get(req.body.term).then((body) => {
+    var options = {
+        uri: req.body.term,
+        timeout: 10000
+    }
+    cloudscraper.get(options).then((body) => {
         var $ = cheerio.load(body);
         let listItems = $(constants.DIV_LIST_HOME);
         var animeList = [];
         var buttonsNavigationHTMl = $("ul.pagination li");
         var listNavigation = [];
+        console.log("size ", listItems.length)
+
         listItems.each((_idx, el) => {
             var anime = { title: "", imageUrl: "", url: "", website: constants.WEBSITE_NAME };
             anime.url = $(el).find("a").attr("href")?.trim();
-            anime.title = $(el).find("div.seriedetails h2")?.text().trim().replace(/\n/g, '');
+            anime.title = $(el).find("div.seriedetails h3")?.text().trim().replace(/\n/g, '');
             anime.imageUrl = $(el).find("div.serieimg img.shadow-sm").attr("src");
             if (anime.imageUrl == "https://latanime.org/img/anime.png") {
                 anime.imageUrl = $(el).find("img").attr("data-src");
@@ -162,7 +168,7 @@ exports.search = (req, res) => {
 
             if (anime.title != "") {
                 animeList.push(anime);
-            }
+             }
         });
         buttonsNavigationHTMl.each((_idx, el) => {
             var button = { display: null, url: null };

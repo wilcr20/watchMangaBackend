@@ -210,7 +210,6 @@ exports.search = (req, res) => {
         var $ = cheerio.load(body);
         let listItems = $("div.anime__page__content div.mb-4.d-flex")  //$(constants.DIV_LIST_HOME);
         var animeList = [];
-        console.log(listItems.length)
 
         let str = body.split('var animes =')[1].split("var mode =")[0]
         console.log(JSON.parse(str.trim()))
