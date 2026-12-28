@@ -149,7 +149,7 @@ exports.search = async (req, res) => {
         const { gotScraping } = await import('got-scraping');
 
         const response = await gotScraping({
-            url: req.body.animeUrl,
+            url: req.body.term,
             method: 'GET',
             timeout: { request: 10000 }
         });
