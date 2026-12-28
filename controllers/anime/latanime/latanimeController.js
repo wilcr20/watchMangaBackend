@@ -144,13 +144,17 @@ exports.SeeChapter = (req, res) => {
     })
 }
 
-exports.search = (req, res) => {
-    var options = {
-        uri: req.body.term,
-        timeout: 10000
-    }
-    cloudscraper.get(options).then((body) => {
-        var $ = cheerio.load(body);
+exports.search = async (req, res) => {
+    try {
+        const { gotScraping } = await import('got-scraping');
+
+        const response = await gotScraping({
+            url: req.body.animeUrl,
+            method: 'GET',
+            timeout: { request: 10000 }
+        });
+        const body = response.body;
+        const $ = cheerio.load(body);
         let listItems = $(constants.DIV_LIST_HOME);
         var animeList = [];
         var buttonsNavigationHTMl = $("ul.pagination li");
@@ -168,7 +172,7 @@ exports.search = (req, res) => {
 
             if (anime.title != "") {
                 animeList.push(anime);
-             }
+            }
         });
         buttonsNavigationHTMl.each((_idx, el) => {
             var button = { display: null, url: null };
@@ -183,9 +187,13 @@ exports.search = (req, res) => {
         });
 
         res.send({ data: animeList, buttons: listNavigation });
-    }, (err) => {
-        res.send(err)
-    });
+
+
+    }
+    catch (error) {
+        res.send(error);
+    }
+
 }
 
 exports.filterSearch = (req, res) => {
