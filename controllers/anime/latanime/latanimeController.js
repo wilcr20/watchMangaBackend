@@ -146,40 +146,59 @@ exports.SeeChapter = (req, res) => {
 
 exports.search = async (req, res) => {
     try {
-        const { gotScraping } = await import('got-scraping');
+        let body = "";
 
-        const response = await gotScraping({
-            url: req.body.term,
-            method: 'GET',
-            timeout: { request: 10000 }
-        });
-        const body = response.body;
+        try {
+            body = await cloudscraper.get({
+                uri: req.body.term,
+                timeout: 10000
+            });
+        } catch (csErr) {
+            const { gotScraping } = await import('got-scraping');
+            const response = await gotScraping({
+                url: req.body.term,
+                method: 'GET',
+                timeout: { request: 10000 }
+            });
+            body = response.body;
+        }
+
+        // Si Cloudflare devolvió la pantalla de espera con status 200, forzamos error para activar el retry
+        if (!body || body.includes("Just a moment...") || body.includes("cf-browser-verification")) {
+            return res.send({ statusCode: 403, error: "Cloudflare challenge", data: [] });
+        }
+
         const $ = cheerio.load(body);
         let listItems = $(constants.DIV_LIST_HOME);
         var animeList = [];
         var buttonsNavigationHTMl = $("ul.pagination li");
         var listNavigation = [];
-        console.log("size ", listItems.length)
 
         listItems.each((_idx, el) => {
             var anime = { title: "", imageUrl: "", url: "", website: constants.WEBSITE_NAME };
             anime.url = $(el).find("a").attr("href")?.trim();
-            anime.title = $(el).find("div.seriedetails h3")?.text().trim().replace(/\n/g, '');
+            // Soporta tanto h3 como h2 por si el HTML varía entre búsqueda y directorio
+            anime.title = (
+                $(el).find("div.seriedetails h3").text() ||
+                $(el).find("div.seriedetails h2").text()
+            ).trim().replace(/\n/g, '');
+
             anime.imageUrl = $(el).find("div.serieimg img.shadow-sm").attr("src");
-            if (anime.imageUrl == "https://latanime.org/img/anime.png") {
-                anime.imageUrl = $(el).find("img").attr("data-src");
+            if (!anime.imageUrl || anime.imageUrl === "https://latanime.org/img/anime.png") {
+                anime.imageUrl = $(el).find("img").attr("data-src") || anime.imageUrl;
             }
 
-            if (anime.title != "") {
+            if (anime.title !== "") {
                 animeList.push(anime);
             }
         });
+
         buttonsNavigationHTMl.each((_idx, el) => {
             var button = { display: null, url: null };
             let display = $(el).text().trim().replace(/\n/g, '').trim();
             let url = $(el).find("a").attr("href") || null;
 
-            if (display != "›" && display != "‹" && display != "...") {
+            if (display !== "›" && display !== "‹" && display !== "...") {
                 button.display = display;
                 button.url = url;
                 listNavigation.push(button);
@@ -187,14 +206,11 @@ exports.search = async (req, res) => {
         });
 
         res.send({ data: animeList, buttons: listNavigation });
-
-
-    }
-    catch (error) {
+    } catch (error) {
         res.send(error);
     }
+};
 
-}
 
 exports.filterSearch = (req, res) => {
     var options = {
