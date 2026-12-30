@@ -42,8 +42,8 @@ exports.search = (req, res) => {
         console.log(buttonsNavigationHTMl.length)
         listItems.each((_idx, el) => {
             var anime = { title: "", imageUrl: "", url: "", website: constants.WEBSITE_NAME };
-            anime.url = $(el).find("a").attr("href").trim();
-            anime.title = $(el).find("h3").text().trim().replace(/\n/g, '');
+            anime.url = $(el).find("a").attr("href").trim() || null;
+            anime.title = $(el).find("h3").text().trim().replace(/\n/g, '') || null;
             anime.imageUrl = constants.WEBSITE_URL + $(el).find(constants.FIGURE_IMG).attr("src");
             animeList.push(anime);
         });
