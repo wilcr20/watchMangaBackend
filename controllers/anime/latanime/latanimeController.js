@@ -196,14 +196,17 @@ exports.search = async (req, res) => {
 
 }
 
-exports.filterSearch = (req, res) => {
-    var options = {
-        uri: req.body.url,
-        timeout: 10000
-    }
+exports.filterSearch = async (req, res) => {
+    try {
+        const { gotScraping } = await import('got-scraping');
 
-    cloudscraper.get(options).then((body) => {
-        var $ = cheerio.load(body);
+        const response = await gotScraping({
+            url: req.body.url,
+            method: 'GET',
+            timeout: { request: 10000 }
+        });
+        const body = response.body;
+        const $ = cheerio.load(body);
         let listItems = $(constants.DIV_LIST_HOME);
         var animeList = [];
         var buttonsNavigationHTMl = $("ul.pagination li");
@@ -229,7 +232,11 @@ exports.filterSearch = (req, res) => {
 
         });
         res.send({ data: animeList, buttons: listNavigation });
-    }, (err) => {
-        res.send(err)
-    });
+
+
+    }
+    catch (error) {
+        res.send(error);
+    }
+
 }
