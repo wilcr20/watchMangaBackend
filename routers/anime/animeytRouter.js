@@ -10,6 +10,7 @@ router.post("/search", animeytController.search);
 router.post("/directory", animeytController.directory)
 
 router.post("/filterSearch", animeytController.filterSearch);
+router.post("/checkServers", animeytController.checkServers)
 
 
 

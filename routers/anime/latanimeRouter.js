@@ -8,7 +8,6 @@ router.post("/search", latanimeController.search);
 router.post("/getAnimeInfo", latanimeController.getAnimeInfo);
 router.post("/SeeChapter", latanimeController.SeeChapter);
 router.post("/filterSearch", latanimeController.filterSearch);
-
-
+router.post("/checkServers", latanimeController.checkServers);
 
 module.exports = router;

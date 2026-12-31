@@ -8,6 +8,7 @@ router.post("/search", jkanimeController.search);
 router.post("/getAnimeInfo", jkanimeController.getAnimeInfo);
 router.post("/SeeChapter", jkanimeController.SeeChapter);
 router.post("/filterSearch", jkanimeController.filterSearch);
+router.post("/checkServers", jkanimeController.checkServers)
 
 
 
