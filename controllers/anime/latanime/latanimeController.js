@@ -308,58 +308,70 @@ function decodeUnicodeEscapes(str) {
 }
 
 async function checkSingleServer(server) {
-    try {
-        const response = await fetch(server.url, {
-            method: 'GET',
-            redirect: 'follow',
-            signal: AbortSignal.timeout(3000),
-            headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-                'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8'
-            }
-        });
-
-        if (!response.ok) {
-            return { ...server, isAvailable: false, reason: `HTTP ${response.status}` };
-        }
-
-        const html = await response.text();
-        const lowerHtml = decodeUnicodeEscapes(html).toLowerCase();
-
-        // 1. Regla específica para Ok.ru
-        if (server.url.includes('ok.ru')) {
-            const hasPlayableStream =
-                lowerHtml.includes('ondemandhls') ||
-                lowerHtml.includes('ondemanddash') ||
-                lowerHtml.includes('"videos":[{');
-            const hasStubError =
-                lowerHtml.includes('vp_video_stub') ||
-                lowerHtml.includes('video_stub');
-
-            if (!hasPlayableStream || hasStubError) {
-                return { ...server, isAvailable: false, reason: 'Ok.ru Dead/Blocked' };
-            }
-        }
-
-        if (server.url.includes('hqq.to') || server.url.includes('waaw.to') || server.server?.toLowerCase() === 'netu') {
-            // to fix this 
-            return { ...server, isAvailable: null, reason: 'Unverified (JS Player)' };
-        }
-
-
-        // 3. Revisión general de Soft 404
-        const isSoft404 = DEAD_KEYWORDS.some(keyword => lowerHtml.includes(keyword));
-        if (isSoft404) {
-            return { ...server, isAvailable: false, reason: 'Soft 404' };
-        }
-
-        return { ...server, isAvailable: true };
-    } catch (error) {
-        return { ...server, isAvailable: false, reason: error.name || 'Network Error' };
+  try {
+    // 1. Netu / hqq.to: requiere JS/Adscore para cargar el reproductor -> directo a null (neutro)
+    if (
+      server.url.includes('hqq.to') ||
+      server.url.includes('waaw.to') ||
+      server.server?.toLowerCase() === 'netu'
+    ) {
+      return { ...server, isAvailable: null, reason: 'Unverified (JS Player)' };
     }
-}
 
+    const response = await fetch(server.url, {
+      method: 'GET',
+      redirect: 'follow',
+      signal: AbortSignal.timeout(5000), // 5 segundos para hosts lentos como uqload
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8'
+      }
+    });
+
+    // 2. Bloqueo anti-bot al backend (ej. Voe con 403) -> neutro (null)
+    if (response.status === 403 || response.status === 429) {
+      return { ...server, isAvailable: null, reason: `Blocked (${response.status})` };
+    }
+
+    // 3. Errores HTTP definitivos (404, 410, 500, etc.) -> caído (false)
+    if (!response.ok) {
+      return { ...server, isAvailable: false, reason: `HTTP ${response.status}` };
+    }
+
+    const html = await response.text();
+    const lowerHtml = decodeUnicodeEscapes(html).toLowerCase();
+
+    // 4. Regla específica para Ok.ru (verifica streams reales y mensajes en ruso/inglés)
+    if (server.url.includes('ok.ru')) {
+      const hasPlayableStream =
+        lowerHtml.includes('ondemandhls') ||
+        lowerHtml.includes('ondemanddash') ||
+        lowerHtml.includes('"videos":[{');
+      const hasStubError =
+        lowerHtml.includes('vp_video_stub') ||
+        lowerHtml.includes('video_stub');
+
+      if (!hasPlayableStream || hasStubError) {
+        return { ...server, isAvailable: false, reason: 'Ok.ru Dead/Blocked' };
+      }
+    }
+
+    // 5. Revisión general de Soft 404 (ingles, español, ruso)
+    const isSoft404 = DEAD_KEYWORDS.some(keyword => lowerHtml.includes(keyword));
+    if (isSoft404) {
+      return { ...server, isAvailable: false, reason: 'Soft 404' };
+    }
+
+    return { ...server, isAvailable: true };
+  } catch (error) {
+    // 6. Timeout -> neutro (null) en lugar de falso caído
+    if (error.name === 'TimeoutError' || error.name === 'AbortError') {
+      return { ...server, isAvailable: null, reason: 'Timeout' };
+    }
+    return { ...server, isAvailable: false, reason: error.name || 'Network Error' };
+  }
+}
 
 
 exports.checkServers = async (req, res) => {
